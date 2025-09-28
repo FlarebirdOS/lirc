@@ -1,0 +1,61 @@
+pkgname=lirc
+pkgver=0.10.2
+pkgrel=1
+pkgdesc="Linux Infrared Remote Control utilities"
+arch=('x86_64')
+url="https://www.lirc.org/"
+license=('GPL-2.0-or-later')
+depends=(
+    'alsa-lib'
+    'libftdi'
+    'libusb-compat'
+    'libx11'
+)
+makedepends=(
+    'alsa-lib'
+    'help2man'
+    'libx11'
+    'libxslt'
+    'python'
+    'python-pyyaml'
+    'python-setuptools'
+    'systemd'
+)
+backup=(
+    etc/lirc/lirc_options.conf
+    etc/lirc/lircd.conf
+    etc/lirc/lircmd.conf
+)
+source=(https://prdownloads.sourceforge.net/${pkgname}/${pkgname}-${pkgver}.tar.bz2
+    lirc.logrotate
+    lirc.tmpfiles)
+sha256sums=(3d44ec8274881cf262f160805641f0827ffcc20ade0d85e7e6f3b90e0d3d222a
+    bd13ca00e30d85ff9166c03b8f7a20195ef89794e66d7e54f04ba1d014a73e7d
+    b8eb6ff2a542a9a3b20fe259fe36aece941db8d309598d2eeb1815b779e2f838)
+
+build() {
+    cd ${pkgname}-${pkgver}
+
+    local configure_args=(
+        --sysconfdir=/etc
+        --localstatedir=/var
+        --enable-devinput
+        --enable-uinput
+        ${configure_options}
+    )
+
+    ./configure "${configure_args[@]}"
+
+    make
+}
+
+package() {
+    cd ${pkgname}-${pkgver}
+
+    make DESTDIR=${pkgdir} install
+
+    install -Dm644 ${srcdir}/lirc.tmpfiles ${pkgdir}/usr/lib/tmpfiles.d/lirc.conf
+    install -Dm644 ${srcdir}/lirc.logrotate ${pkgdir}/etc/logrotate.d/lirc
+
+    rmdir ${pkgdir}/var/{run/lirc/,run/}
+}
